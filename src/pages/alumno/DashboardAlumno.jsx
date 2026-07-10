@@ -11,10 +11,14 @@ export default function DashboardAlumno() {
   const { dni } = useUser();
   const navigate = useNavigate();
 
-  const getFechaExamen = (examen) => examen?.fecha_examen || examen?.fechaExamen;
+  const getFechaExamen = (examen) =>
+    examen?.fecha_examen || examen?.fechaExamen;
 
   useEffect(() => {
-    if (!dni) return;
+    if (!dni) {
+      setIsLoading(false);
+      return;
+    }
 
     const fetchDashboardData = async () => {
       console.log('fetchDashboardData ejecutado');
@@ -28,7 +32,7 @@ export default function DashboardAlumno() {
 
         if (!cursoId) {
           console.log(
-            'No se encontró cursoId, no se buscarán datos de materias y exámenes.'
+            'No se encontró cursoId, no se buscarán datos de materias y exámenes.',
           );
           setMaterias([]);
           setProximosExamenes([]);
@@ -43,7 +47,9 @@ export default function DashboardAlumno() {
         const dictadosData = await dictadosRes.json();
         console.log('Dictados recibidos para el curso:', dictadosData);
 
-        const todosDictados = Array.isArray(dictadosData.data) ? dictadosData.data : [];
+        const todosDictados = Array.isArray(dictadosData.data)
+          ? dictadosData.data
+          : [];
 
         if (!todosDictados.length) {
           console.log('No hay dictados disponibles para el curso.');
@@ -55,21 +61,21 @@ export default function DashboardAlumno() {
 
         // 3. Filtrar dictados que pertenecen al curso del alumno (doble verificación)
         const dictadosDelCurso = todosDictados.filter(
-          (dictado) => (dictado.curso?.id ?? dictado.cursoId) === cursoId
+          (dictado) => (dictado.curso?.id ?? dictado.cursoId) === cursoId,
         );
 
         console.log(
           'Dictados filtrados del curso del alumno:',
-          dictadosDelCurso
+          dictadosDelCurso,
         );
 
         // 4. Extraer materias de los dictados del curso
         const todasLasMaterias = dictadosDelCurso.map(
-          (dictado) => dictado.materia
+          (dictado) => dictado.materia,
         );
         const materiasUnicas = todasLasMaterias.filter(
           (materia, index, array) =>
-            materia && array.findIndex((m) => m.id === materia.id) === index
+            materia && array.findIndex((m) => m.id === materia.id) === index,
         );
         setMaterias(materiasUnicas);
         console.log('Materias extraídas:', materiasUnicas);
@@ -89,7 +95,8 @@ export default function DashboardAlumno() {
               return !Number.isNaN(fecha.getTime()) && fecha >= hoy;
             })
             .sort(
-              (a, b) => new Date(getFechaExamen(a)) - new Date(getFechaExamen(b))
+              (a, b) =>
+                new Date(getFechaExamen(a)) - new Date(getFechaExamen(b)),
             );
 
           // Si hay exámenes futuros, tomar el más próximo
@@ -106,12 +113,12 @@ export default function DashboardAlumno() {
 
         // Ordenar todos los exámenes por fecha
         examenesPorMateria.sort(
-          (a, b) => new Date(getFechaExamen(a)) - new Date(getFechaExamen(b))
+          (a, b) => new Date(getFechaExamen(a)) - new Date(getFechaExamen(b)),
         );
 
         console.log(
           'Exámenes próximos filtrados por curso:',
-          examenesPorMateria
+          examenesPorMateria,
         );
         setProximosExamenes(examenesPorMateria);
       } catch (error) {

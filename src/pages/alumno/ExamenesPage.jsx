@@ -11,68 +11,79 @@ function ExamenesPage() {
   const { dni } = useUser();
 
   useEffect(() => {
-    if (!dni) return;
-    
+    if (!dni) {
+      setIsLoading(false);
+      return;
+    }
+
     const fetchExamenes = async () => {
       setIsLoading(true);
       try {
-        // 1. Obtener curso del alumno
+        // 1. Obtener el alumno y su curso
         const alumnoRes = await fetch(`/api/personas/${dni}`);
         const alumnoData = await alumnoRes.json();
         const cursoId = alumnoData.data?.curso?.id;
-        
+
         if (!cursoId) {
           console.error('No se encontró cursoId para el alumno');
           setExamenes([]);
-          setIsLoading(false);
           return;
         }
 
-        console.log('CursoId del alumno:', cursoId);
+        // 2. Obtener dictados y filtrar los del curso del alumno
+        const dictadosRes = await fetch('/api/dictados');
+        if (!dictadosRes.ok) {
+          throw new Error('Error al cargar dictados');
+        }
 
-        // 2. Obtener dictados del curso usando la ruta correcta
-        const dictadosRes = await fetch(`/api/dictados?curso=${cursoId}`);
         const dictadosData = await dictadosRes.json();
-        
-        console.log('Respuesta de dictados:', dictadosData);
-        
-        // La respuesta puede venir directamente como array o dentro de .data
-        const dictados = Array.isArray(dictadosData.data) 
-          ? dictadosData.data 
+
+        const dictados = Array.isArray(dictadosData.data)
+          ? dictadosData.data
           : [];
 
-        console.log('Dictados encontrados:', dictados);
+        const dictadosDelCurso = dictados.filter(
+          (dictado) => Number(dictado?.curso?.id) === Number(cursoId),
+        );
 
-        if (dictados.length === 0) {
+        if (dictadosDelCurso.length === 0) {
           console.log('No hay dictados para este curso');
           setExamenes([]);
-          setIsLoading(false);
           return;
         }
 
-        // 3. Obtener exámenes para cada dictado
-        const examenesPromises = dictados.map(async (dictado) => {
-          try {
-            const examenesRes = await fetch(`/api/examenes?dictadoId=${dictado.id}`);
-            const examenesData = await examenesRes.json();
-            const examenesDictado = examenesData.data || [];
-            
-            // Agregar información del dictado a cada examen
-            return examenesDictado.map((examen) => ({
+        // 3. Obtener exámenes de cada dictado (igual que MateriaPage)
+        const examenesPromises = dictadosDelCurso.map(async (dictado) => {
+          if (Array.isArray(dictado.examenes)) {
+            return dictado.examenes.map((examen) => ({
               ...examen,
               materia: dictado.materia || examen.dictado?.materia,
               docente: dictado.docente || examen.dictado?.docente,
             }));
-          } catch (error) {
-            console.error(`Error al obtener exámenes del dictado ${dictado.id}:`, error);
+          }
+
+          const examenesRes = await fetch(
+            `/api/examenes?dictadoId=${dictado.id}`,
+          );
+          if (!examenesRes.ok) {
             return [];
           }
+
+          const examenesData = await examenesRes.json();
+          const examenesDictado = Array.isArray(examenesData.data)
+            ? examenesData.data
+            : [];
+
+          return examenesDictado.map((examen) => ({
+            ...examen,
+            materia: dictado.materia || examen.dictado?.materia,
+            docente: dictado.docente || examen.dictado?.docente,
+          }));
         });
 
         const examenesArrays = await Promise.all(examenesPromises);
         const todosExamenes = examenesArrays.flat();
 
-        console.log('Total de exámenes encontrados:', todosExamenes.length);
         setExamenes(todosExamenes);
       } catch (error) {
         console.error('Error al cargar los exámenes:', error);
@@ -85,7 +96,8 @@ function ExamenesPage() {
     fetchExamenes();
   }, [dni]);
 
-  const getFechaExamen = (examen) => examen?.fechaExamen;
+  const getFechaExamen = (examen) =>
+    examen?.fecha_examen || examen?.fechaExamen;
 
   function formatFecha(fechaISO) {
     if (!fechaISO) return '';
@@ -118,7 +130,8 @@ function ExamenesPage() {
     const fechaA = new Date(getFechaExamen(a));
     const fechaB = new Date(getFechaExamen(b));
 
-    if (Number.isNaN(fechaA.getTime()) && Number.isNaN(fechaB.getTime())) return 0;
+    if (Number.isNaN(fechaA.getTime()) && Number.isNaN(fechaB.getTime()))
+      return 0;
     if (Number.isNaN(fechaA.getTime())) return 1;
     if (Number.isNaN(fechaB.getTime())) return -1;
 
