@@ -165,19 +165,36 @@ function DictadoPage() {
   const [examenes, setExamenes] = useState([]);
   const [loadingExamenes, setLoadingExamenes] = useState(true);
 
-  const getFechaExamen = (examen) => examen?.fecha_examen || examen?.fechaExamen;
+  const getFechaExamen = (examen) =>
+    examen?.fecha_examen || examen?.fechaExamen;
 
-  const fetchExamenes = useCallback(async () => {
+  const fetchDictado = useCallback(async () => {
     setLoadingExamenes(true);
+    console.log('[DictadoPage] Fetch dictado:', `/api/dictados/${dictadoId}`);
+
     try {
-      const response = await fetch(`/api/examenes?dictadoId=${dictadoId}`);
+      const response = await fetch(`/api/dictados/${dictadoId}`);
+      console.log('[DictadoPage] Dictado response status:', response.status);
+
       if (!response.ok) {
-        throw new Error('No se pudieron cargar los examenes');
+        throw new Error('No se pudo cargar el dictado');
       }
+
       const result = await response.json();
-      setExamenes(result.data || []);
+      console.log('[DictadoPage] Dictado payload:', result);
+      console.log('[DictadoPage] Dictado examenes:', result?.data?.examenes);
+
+      const dictadoData = result.data ?? null;
+      setDictado(dictadoData);
+
+      const examenesDictado = Array.isArray(dictadoData?.examenes)
+        ? dictadoData.examenes
+        : [];
+
+      setExamenes(examenesDictado);
     } catch (error) {
-      console.error('Error al cargar exámenes:', error);
+      console.error('Error en fetch dictado:', error);
+      setDictado(null);
       setExamenes([]);
     } finally {
       setLoadingExamenes(false);
@@ -186,19 +203,9 @@ function DictadoPage() {
 
   useEffect(() => {
     if (dictadoId) {
-      // Cargar datos del dictado
-      fetch(`/api/dictados/${dictadoId}`)
-        .then((res) => {
-          if (!res.ok) throw new Error('No se pudo cargar el dictado');
-          return res.json();
-        })
-        .then((data) => setDictado(data.data ?? null))
-        .catch((err) => console.error('Error en fetch dictado:', err));
-
-      // Cargar exámenes del dictado
-      fetchExamenes();
+      fetchDictado();
     }
-  }, [dictadoId, fetchExamenes]);
+  }, [dictadoId, fetchDictado]);
 
   if (!dictadoId) return <p>No se seleccionó dictado.</p>;
   if (!dictado) return <p>Cargando dictado...</p>;
@@ -245,6 +252,10 @@ function DictadoPage() {
     });
   };
 
+  const examenesOrdenados = [...examenes].sort(
+    (a, b) => new Date(getFechaExamen(a)) - new Date(getFechaExamen(b)),
+  );
+
   return (
     <div className="dictado-page">
       <div className="dictado-content">
@@ -275,7 +286,7 @@ function DictadoPage() {
             </p>
           ) : (
             <div className="examenes-list">
-              {examenes.map((examen) => (
+              {examenesOrdenados.map((examen) => (
                 <div key={examen.id} className="examen-card">
                   <button
                     className="btn-eliminar-cruz"

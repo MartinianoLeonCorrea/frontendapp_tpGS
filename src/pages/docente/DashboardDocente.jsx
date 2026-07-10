@@ -11,10 +11,14 @@ function DashboardDocente() {
 
   const navigate = useNavigate();
 
-  const getFechaExamen = (examen) => examen?.fecha_examen || examen?.fechaExamen;
+  const getFechaExamen = (examen) =>
+    examen?.fecha_examen || examen?.fechaExamen;
 
   useEffect(() => {
-    if (!dni) return;
+    if (!dni) {
+      setIsLoading(false);
+      return;
+    }
 
     const fetchDictados = async () => {
       setIsLoading(true);
@@ -23,7 +27,9 @@ function DashboardDocente() {
         // Obtener dictados asociados al docente
         const dictadosRes = await fetch(`/api/dictados/persona/${dni}`);
         const dictadosData = await dictadosRes.json();
-        const todosDictados = Array.isArray(dictadosData.data) ? dictadosData.data : [];
+        const todosDictados = Array.isArray(dictadosData.data)
+          ? dictadosData.data
+          : [];
 
         console.log('Dictados recibidos:', todosDictados);
 
@@ -45,7 +51,7 @@ function DashboardDocente() {
             })
             .sort(
               (a, b) =>
-                new Date(getFechaExamen(a)) - new Date(getFechaExamen(b))
+                new Date(getFechaExamen(a)) - new Date(getFechaExamen(b)),
             );
 
           // Si hay exámenes futuros, tomar el más próximo
@@ -62,7 +68,7 @@ function DashboardDocente() {
 
         // Ordenar todos los exámenes por fecha
         examenesPorDictado.sort(
-          (a, b) => new Date(getFechaExamen(a)) - new Date(getFechaExamen(b))
+          (a, b) => new Date(getFechaExamen(a)) - new Date(getFechaExamen(b)),
         );
 
         console.log('Exámenes próximos por dictado:', examenesPorDictado);

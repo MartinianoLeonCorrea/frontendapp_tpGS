@@ -53,10 +53,10 @@ function SubirNotasPage() {
         if (!response.ok) throw new Error('Error al cargar el dictado');
         const result = await response.json();
         const dictado = result.data ?? null;
-      
+
         const alumnosCurso = dictado?.curso?.alumnos
           ? [...dictado.curso.alumnos].sort((a, b) =>
-              a.apellido.localeCompare(b.apellido)
+              a.apellido.localeCompare(b.apellido),
             )
           : [];
         setAlumnos(alumnosCurso);
@@ -88,7 +88,7 @@ function SubirNotasPage() {
           const existingEvaluaciones = {};
           data.data.forEach((evaluacion) => {
             const dniAlumno = Number(
-              evaluacion.alumnoId ?? evaluacion.alumno?.dni
+              evaluacion.alumnoId ?? evaluacion.alumno?.dni,
             );
             if (!Number.isInteger(dniAlumno) || dniAlumno <= 0) {
               return;
@@ -113,17 +113,20 @@ function SubirNotasPage() {
           serverError = true;
         }
         console.error('Error fetching evaluaciones:', error);
-        throw error;
+        // No bloqueamos la carga de examen/dictado si falla este endpoint.
+        setNotas({});
+        setEvaluacionesExistentes({});
       }
     };
 
     const fetchData = async () => {
       setLoading(true);
       try {
-        const [examenData] = await Promise.all([fetchExamen(), fetchEvaluaciones()]);
+        const examenData = await fetchExamen();
         const resolvedDictadoId =
           dictadoId || examenData?.dictado?.id || examenData?.dictadoId;
         await fetchDictado(resolvedDictadoId);
+        await fetchEvaluaciones();
       } catch (error) {
         if (serverError) {
           setLoading(false);
@@ -153,7 +156,7 @@ function SubirNotasPage() {
           alumnoId,
           examenId,
         },
-        { abortEarly: false }
+        { abortEarly: false },
       );
       return null;
     } catch (err) {
@@ -274,9 +277,10 @@ function SubirNotasPage() {
         .filter(Boolean);
 
       // Validar cada evaluación antes de enviar
-      const validationPromises = [...evaluacionesParaCrear, ...evaluacionesParaActualizar].map((evaluacion) =>
-        evaluacionSchema.validate(evaluacion)
-      );
+      const validationPromises = [
+        ...evaluacionesParaCrear,
+        ...evaluacionesParaActualizar,
+      ].map((evaluacion) => evaluacionSchema.validate(evaluacion));
 
       await Promise.all(validationPromises);
 
@@ -315,14 +319,16 @@ function SubirNotasPage() {
       setBackupNotas({});
 
       // Recargar mapeo de evaluaciones para mantener ids actualizados y evitar duplicados en próximas ediciones
-      const reloadResponse = await fetch(`/api/evaluaciones/examen/${examenId}`);
+      const reloadResponse = await fetch(
+        `/api/evaluaciones/examen/${examenId}`,
+      );
       if (reloadResponse.ok) {
         const reloadData = await reloadResponse.json();
         if (reloadData?.data) {
           const existingEvaluaciones = {};
           reloadData.data.forEach((evaluacion) => {
             const dniAlumno = Number(
-              evaluacion.alumnoId ?? evaluacion.alumno?.dni
+              evaluacion.alumnoId ?? evaluacion.alumno?.dni,
             );
             if (
               Number.isInteger(dniAlumno) &&
@@ -368,7 +374,8 @@ function SubirNotasPage() {
     return (
       <div className="subir-notas-page">
         <p style={{ color: 'red', fontWeight: 'bold' }}>
-          ❌ No se pudo conectar con el servidor. Por favor, verifica la conexión o intenta más tarde.
+          ❌ No se pudo conectar con el servidor. Por favor, verifica la
+          conexión o intenta más tarde.
         </p>
       </div>
     );
