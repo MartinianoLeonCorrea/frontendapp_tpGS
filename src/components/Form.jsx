@@ -3,7 +3,12 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import '../App.css';
 
 function Form({ campos, titulo, onSubmit, textoBoton = 'Registrar', schema }) {
-  const { register, handleSubmit, reset, formState: { errors } } = useForm({
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
     resolver: yupResolver(schema),
   });
 
@@ -12,6 +17,7 @@ function Form({ campos, titulo, onSubmit, textoBoton = 'Registrar', schema }) {
       await onSubmit(data); // onSubmit ahora lanza error si falla
       reset();
     } catch (err) {
+      console.error('Error en el envío del formulario:', err);
       // error ya manejado con toast en onSubmit
     }
   };
@@ -32,9 +38,13 @@ function Form({ campos, titulo, onSubmit, textoBoton = 'Registrar', schema }) {
                 className={`form-input${errors[campo.name] ? ' error' : ''}`}
                 defaultValue=""
               >
-                <option value="" disabled>Seleccione una opción</option>
+                <option value="" disabled>
+                  Seleccione una opción
+                </option>
                 {campo.options?.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
                 ))}
               </select>
             ) : (
@@ -51,7 +61,9 @@ function Form({ campos, titulo, onSubmit, textoBoton = 'Registrar', schema }) {
             )}
           </div>
         ))}
-        <button type="submit" className="form-button">{textoBoton}</button>
+        <button type="submit" className="form-button">
+          {textoBoton}
+        </button>
       </form>
     </div>
   );
