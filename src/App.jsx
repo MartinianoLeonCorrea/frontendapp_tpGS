@@ -70,16 +70,16 @@ function Home() {
         // Verificar si la respuesta contiene la propiedad `data` y si es un arreglo
         if (!data || !Array.isArray(data.data)) {
           throw new Error(
-            'La respuesta de la API no contiene un arreglo válido en la propiedad `data`.'
+            'La respuesta de la API no contiene un arreglo válido en la propiedad `data`.',
           );
         }
 
         // Filtrar alumnos y docentes según el tipo
         const alumnosData = data.data.filter(
-          (persona) => persona.tipo === 'alumno'
+          (persona) => persona.tipo === 'alumno',
         );
         const docentesData = data.data.filter(
-          (persona) => persona.tipo === 'docente'
+          (persona) => persona.tipo === 'docente',
         );
 
         setAlumnos(alumnosData);
@@ -103,7 +103,7 @@ function Home() {
 
   const handleUserSelect = async (user) => {
     setSelectedUser(user);
-    await login(user.dni); // Actualizar el contexto con el DNI seleccionado
+    await login(user); // Actualizar el contexto con el usuario seleccionado completo
   };
 
   const handleNavigateAlumno = () => {
@@ -198,8 +198,9 @@ function Home() {
               alumnos.map((alumno) => (
                 <div
                   key={alumno.dni}
-                  className={`user-card ${selectedUser?.dni === alumno.dni ? 'selected' : ''
-                    }`}
+                  className={`user-card ${
+                    selectedUser?.dni === alumno.dni ? 'selected' : ''
+                  }`}
                   onClick={() => handleUserSelect(alumno)}
                 >
                   <p>
@@ -222,8 +223,9 @@ function Home() {
               docentes.map((docente) => (
                 <div
                   key={docente.dni}
-                  className={`user-card ${selectedUser?.dni === docente.dni ? 'selected' : ''
-                    }`}
+                  className={`user-card ${
+                    selectedUser?.dni === docente.dni ? 'selected' : ''
+                  }`}
                   onClick={() => handleUserSelect(docente)}
                 >
                   <p>
@@ -257,7 +259,7 @@ function Home() {
         </button>
 
         <button onClick={() => navigate('/registrar')}>Registrar Alumno</button>
-        <button onClick={() => navigate('/login')}>Ir a Login</button>
+        <button onClick={() => navigate('/')}>Ir a Login</button>
       </div>
     </div>
   );
@@ -268,29 +270,33 @@ function App() {
     <Router>
       <UserProvider>
         <Routes>
-          <Route path="/" element={<Layout />}>
-            <Route index element={<Home />} />
-            <Route path="login" element={<LoginPage />} />
+          {/* Ruta de Login - sin Layout */}
+          <Route path="/" element={<LoginPage />} />
+
+          {/* Todas las demás rutas con Layout */}
+          <Route element={<Layout />}>
+            {/* Página de demostración */}
+            <Route path="demo" element={<Home />} />
+
+            {/* Rutas de Alumno */}
             <Route path="alumno/dashboard" element={<DashboardAlumno />} />
             <Route path="alumno/materias" element={<MateriasAlumno />} />
-            <Route path="docente/dashboard" element={<DashboardDocente />} />
-            <Route path="registrar" element={<RegistrarAlumno />} />
-            <Route path="calendario" element={<CalendarioPage />} />
-            <Route path="login" element={<LoginPage />} />
-
             <Route
-              path="/alumno/perfil"
+              path="alumno/perfil"
               element={<Perfil userType="alumno" />}
             />
+            <Route path="alumno/materia" element={<MateriaPage />} />
+            <Route path="alumno/examenes" element={<ExamenesPage />} />
+            <Route path="alumno/notas" element={<NotasPage />} />
+            <Route path="alumno/asistencias" element={<AsistenciasPage />} />
+
+            {/* Rutas de Docente */}
+            <Route path="docente/dashboard" element={<DashboardDocente />} />
             <Route
-              path="/docente/perfil"
+              path="docente/perfil"
               element={<Perfil userType="docente" />}
             />
-            <Route path="/alumno/materia" element={<MateriaPage />} />
-            <Route path="/alumno/examenes" element={<ExamenesPage />} />
-            <Route path="/alumno/notas" element={<NotasPage />} />
-            <Route path="/alumno/asistencias" element={<AsistenciasPage />} />
-            <Route path="/docente/dictado" element={<DictadoPage />} />
+            <Route path="docente/dictado" element={<DictadoPage />} />
             <Route
               path="docente/dictado/examen/nuevo"
               element={<NuevoExamenPage />}
@@ -307,6 +313,10 @@ function App() {
               path="docente/dictado/notas/subir"
               element={<SubirNotasPage />}
             />
+
+            {/* Otras rutas */}
+            <Route path="registrar" element={<RegistrarAlumno />} />
+            <Route path="calendario" element={<CalendarioPage />} />
           </Route>
         </Routes>
       </UserProvider>

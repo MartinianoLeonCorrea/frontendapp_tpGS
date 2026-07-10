@@ -3,74 +3,101 @@ import { useState, useEffect } from 'react';
 import { UserContext } from './UserContext';
 
 export const UserProvider = ({ children }) => {
-  const [dni, setDni] = useState(null);
+  const [userId, setUserId] = useState(null);
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Función para hacer login con un DNI específico
-  const login = async (userDni) => {
-    if (!userDni) return;
+  const normalizeUserData = (data) => {
+    if (!data) return null;
 
-    setLoading(true);
-    try {
-      // Obtener datos del usuario desde la API
-      const response = await fetch(
-        `/api/personas/${userDni}?includeCurso=true`
-      );
-      if (response.ok) {
-        const result = await response.json();
-        setDni(userDni);
+    const dni = data.persona?.dni ?? data.dni ?? null;
 
-        const cursoId = result.data?.curso?.id || null;
-        const userDataWithCursoId = { ...result.data, cursoId };
-        
-        setUserData(userDataWithCursoId);
+    return {
+      ...data,
+      dni,
+    };
+  };
 
-        // Guardar en localStorage para persistencia (opcional)
-        localStorage.setItem('userDni', userDni.toString());
-        localStorage.setItem('userData', JSON.stringify(userDataWithCursoId));
-      } else {
-        console.error('Usuario no encontrado');
+  const login = (userOrDni, token = null, role = null) => {
+    const isUserObject =
+      userOrDni !== null &&
+      typeof userOrDni === 'object' &&
+      !Array.isArray(userOrDni);
+
+    const resolvedUserData = isUserObject
+      ? normalizeUserData(userOrDni)
+      : normalizeUserData({
+          id: typeof userOrDni === 'number' ? userOrDni : null,
+          dni: typeof userOrDni === 'number' ? userOrDni : null,
+          persona: {
+            dni: typeof userOrDni === 'number' ? userOrDni : null,
+            tipo: role || null,
+          },
+        });
+
+    setUserId(resolvedUserData?.id ?? resolvedUserData?.dni ?? null);
+    setUserData(resolvedUserData);
+
+    if (token) {
+      localStorage.setItem('token', token);
+    }
+
+    if (resolvedUserData?.id !== undefined && resolvedUserData?.id !== null) {
+      localStorage.setItem('userId', String(resolvedUserData.id));
+    }
+
+    if (resolvedUserData) {
+      localStorage.setItem('userData', JSON.stringify(resolvedUserData));
+    }
+
+    const resolvedRole =
+      resolvedUserData?.persona?.tipo || resolvedUserData?.tipo || role || null;
+
+    if (resolvedRole) {
+      localStorage.setItem('userRole', resolvedRole);
+    }
+
+    return resolvedUserData;
+  };
+
+  // Verificar si hay un usuario guardado al cargar la aplicación
+  useEffect(() => {
+    const savedToken = localStorage.getItem('token');
+    const savedUserData = localStorage.getItem('userData');
+
+    if (savedToken && savedUserData) {
+      try {
+        const parsedData = JSON.parse(savedUserData);
+        const normalizedData = normalizeUserData(parsedData);
+        setUserId(normalizedData?.id ?? normalizedData?.dni ?? null);
+        setUserData(normalizedData);
+      } catch (error) {
+        console.error('Error al cargar datos guardados:', error);
         logout();
       }
-    } catch (error) {
-      console.error('Error al obtener datos del usuario:', error);
-      logout();
-    } finally {
-      setLoading(false);
     }
-  };
+  }, []);
 
   // Función para hacer logout
   const logout = () => {
-    setDni(null);
+    setUserId(null);
     setUserData(null);
-    localStorage.removeItem('userDni');
+    localStorage.removeItem('userId');
     localStorage.removeItem('userData');
     localStorage.removeItem('token');
     localStorage.removeItem('userRole');
   };
 
-  // Verificar si hay un usuario guardado al cargar la aplicación
-  useEffect(() => {
-    const savedDni = localStorage.getItem('userDni');
-    const savedUserData = localStorage.getItem('userData');
-
-    if (savedDni && savedUserData) {
-      setDni(parseInt(savedDni));
-      setUserData(JSON.parse(savedUserData));
-    }
-  }, []);
-
   const value = {
-    dni,
+    userId,
     userData,
+    dni: userData?.persona?.dni ?? userData?.dni ?? null,
     loading,
     login,
     logout,
-    isLoggedIn: !!dni,
-    isAlumno: userData?.tipo === 'alumno',
-    isDocente: userData?.tipo === 'docente',
+    isLoggedIn: !!userId,
+    isAlumno: userData?.persona?.tipo === 'alumno',
+    isDocente: userData?.persona?.tipo === 'docente',
   };
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
