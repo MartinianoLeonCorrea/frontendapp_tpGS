@@ -7,7 +7,12 @@ function MaterialDocente({ dictadoId }) {
   const [materiales, setMateriales] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [mostrarForm, setMostrarForm] = useState(false);
-  const [form, setForm] = useState({ titulo: '', descripcion: '', url: '', tipo: 'pdf' });
+  const [form, setForm] = useState({
+    titulo: '',
+    descripcion: '',
+    url: '',
+    tipo: 'pdf',
+  });
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
 
@@ -78,30 +83,53 @@ function MaterialDocente({ dictadoId }) {
       </div>
 
       {mostrarForm && (
-        <div className="examen-card" style={{ flexDirection: 'column', gap: '8px' }}>
+        <div
+          className="examen-card"
+          style={{ flexDirection: 'column', gap: '8px' }}
+        >
           {error && <p style={{ color: 'red', margin: 0 }}>{error}</p>}
           <input
             placeholder="Título *"
             value={form.titulo}
             onChange={(e) => setForm({ ...form, titulo: e.target.value })}
-            style={{ padding: '8px', borderRadius: '6px', border: '1px solid #ccc', width: '100%' }}
+            style={{
+              padding: '8px',
+              borderRadius: '6px',
+              border: '1px solid #ccc',
+              width: '100%',
+            }}
           />
           <input
             placeholder="Descripción (opcional)"
             value={form.descripcion}
             onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
-            style={{ padding: '8px', borderRadius: '6px', border: '1px solid #ccc', width: '100%' }}
+            style={{
+              padding: '8px',
+              borderRadius: '6px',
+              border: '1px solid #ccc',
+              width: '100%',
+            }}
           />
           <input
             placeholder="URL del material *"
             value={form.url}
             onChange={(e) => setForm({ ...form, url: e.target.value })}
-            style={{ padding: '8px', borderRadius: '6px', border: '1px solid #ccc', width: '100%' }}
+            style={{
+              padding: '8px',
+              borderRadius: '6px',
+              border: '1px solid #ccc',
+              width: '100%',
+            }}
           />
           <select
             value={form.tipo}
             onChange={(e) => setForm({ ...form, tipo: e.target.value })}
-            style={{ padding: '8px', borderRadius: '6px', border: '1px solid #ccc', width: '100%' }}
+            style={{
+              padding: '8px',
+              borderRadius: '6px',
+              border: '1px solid #ccc',
+              width: '100%',
+            }}
           >
             <option value="pdf">📄 PDF</option>
             <option value="video">🎥 Video</option>
@@ -346,7 +374,7 @@ function DictadoPage() {
       </div>
       {/* Foro - Sidebar derecho */}
       <div className="foro-sidebar">
-        <Foro />
+        <Foro dictadoId={dictadoId} />
       </div>
     </div>
   );

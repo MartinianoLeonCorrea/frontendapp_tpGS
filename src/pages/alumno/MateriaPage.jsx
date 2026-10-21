@@ -77,7 +77,8 @@ function MateriaPage() {
   const [examenes, setExamenes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const getFechaExamen = (examen) => examen?.fecha_examen || examen?.fechaExamen;
+  const getFechaExamen = (examen) =>
+    examen?.fecha_examen || examen?.fechaExamen;
 
   useEffect(() => {
     if (!subjectId || !dni) {
@@ -100,7 +101,7 @@ function MateriaPage() {
 
         // 2. Buscar el dictado de la materia para el curso del alumno
         const dictadoRes = await fetch(
-          `/api/dictados/by-curso-materia?cursoId=${cursoId}&materiaId=${subjectId}`
+          `/api/dictados/by-curso-materia?cursoId=${cursoId}&materiaId=${subjectId}`,
         );
         const dictadoData = await dictadoRes.json();
         const dictadoEncontrado = dictadoData.data?.[0];
@@ -121,16 +122,24 @@ function MateriaPage() {
         // 4. Los exámenes ya vienen incluidos en el dictado
         console.log('Dictado completo:', dictadoEncontrado);
         console.log('Exámenes del dictado:', dictadoEncontrado.examenes);
-        
+
         // Si los exámenes vienen en el dictado, usarlos directamente
-        if (dictadoEncontrado.examenes && Array.isArray(dictadoEncontrado.examenes)) {
+        if (
+          dictadoEncontrado.examenes &&
+          Array.isArray(dictadoEncontrado.examenes)
+        ) {
           setExamenes(dictadoEncontrado.examenes);
         } else {
           // Si no vienen, hacer petición adicional
-          console.log('Buscando exámenes para dictadoId:', dictadoEncontrado.id);
-          const examenesRes = await fetch(`/api/examenes?dictadoId=${dictadoEncontrado.id}`);
+          console.log(
+            'Buscando exámenes para dictadoId:',
+            dictadoEncontrado.id,
+          );
+          const examenesRes = await fetch(
+            `/api/examenes?dictadoId=${dictadoEncontrado.id}`,
+          );
           const examenesData = await examenesRes.json();
-          
+
           console.log('Respuesta de exámenes:', examenesData);
           setExamenes(examenesData.data || []);
         }
@@ -194,11 +203,13 @@ function MateriaPage() {
                 const proximos = examenes
                   .filter((ex) => {
                     const fecha = new Date(getFechaExamen(ex));
-                    return !Number.isNaN(fecha.getTime()) && fecha >= new Date();
+                    return (
+                      !Number.isNaN(fecha.getTime()) && fecha >= new Date()
+                    );
                   })
                   .sort(
                     (a, b) =>
-                      new Date(getFechaExamen(a)) - new Date(getFechaExamen(b))
+                      new Date(getFechaExamen(a)) - new Date(getFechaExamen(b)),
                   );
 
                 if (proximos.length === 0) {
@@ -227,7 +238,7 @@ function MateriaPage() {
 
       {/* Foro - Sidebar derecho */}
       <div className="foro-sidebar">
-        <Foro />
+        <Foro dictadoId={dictado.id} />
       </div>
     </div>
   );
