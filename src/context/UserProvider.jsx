@@ -5,7 +5,7 @@ import { UserContext } from './UserContext';
 export const UserProvider = ({ children }) => {
   const [userId, setUserId] = useState(null);
   const [userData, setUserData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const loading = false;
 
   const normalizeUserData = (data) => {
     if (!data) return null;
