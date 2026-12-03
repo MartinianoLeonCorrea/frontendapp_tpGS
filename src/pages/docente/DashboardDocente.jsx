@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CardDictado } from '../../components/CardDictado.jsx';
 import { useUser } from '../../context/UserContext';
+import Avisos from '../../components/Avisos';
 
 function DashboardDocente() {
   const [dictados, setDictados] = useState([]);
@@ -140,6 +141,7 @@ function DashboardDocente() {
 
             {/* Lista de próximos exámenes */}
             <div className="proximos-examenes-container">
+              <Avisos editable />
               <h4 className="sidebar-section-title">Próximos Exámenes</h4>
               {isLoading ? (
                 <p className="info-placeholder">Cargando exámenes...</p>

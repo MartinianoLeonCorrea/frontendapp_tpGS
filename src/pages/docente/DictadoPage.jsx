@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useState, useCallback } from 'react';
 import Foro from '../../components/Foro';
+import Avisos from '../../components/Avisos';
 import '../../App.css';
 
 function MaterialDocente({ dictadoId }) {
@@ -355,6 +356,9 @@ function DictadoPage() {
 
         {/* Sección de Materiales */}
         <MaterialDocente dictadoId={dictadoId} />
+
+        {/* Avisos del dictado */}
+        <Avisos dictadoId={dictadoId} editable />
 
         {/* Alumnos del curso */}
         <div className="alumnos-section">

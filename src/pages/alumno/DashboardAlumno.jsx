@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { CardMateria } from '../../components/CardMateria';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '../../context/UserContext';
+import Avisos from '../../components/Avisos';
 
 export default function DashboardAlumno() {
   const [materias, setMaterias] = useState([]);
@@ -187,6 +188,7 @@ export default function DashboardAlumno() {
 
                 {/* Lista de próximos exámenes */}
                 <div className="proximos-examenes-container">
+                  <Avisos />
                   <h4 className="sidebar-section-title">Próximos Exámenes</h4>
                   {proximosExamenes.length > 0 ? (
                     <div className="examenes-scroll-list">

@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import Foro from '../../components/Foro';
+import Avisos from '../../components/Avisos';
 import '../../App.css';
 
 function MaterialSection({ dictadoId }) {
@@ -234,6 +235,9 @@ function MateriaPage() {
 
         {/* Material */}
         <MaterialSection dictadoId={dictado.id} />
+
+        {/* Avisos del dictado */}
+        <Avisos dictadoId={dictado.id} />
       </div>
 
       {/* Foro - Sidebar derecho */}
