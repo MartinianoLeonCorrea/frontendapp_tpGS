@@ -21,12 +21,24 @@ function ordenarMensajes(mensajes) {
   });
 }
 
-export default function Foro({ dictadoId, className = '' }) {
+const authHeaders = (extra = {}) => ({
+  ...extra,
+  Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
+});
+
+export default function Foro({
+  dictadoId,
+  className = '',
+  puedeModerar = false,
+}) {
   const [mensaje, setMensaje] = useState('');
   const [mensajes, setMensajes] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [publicando, setPublicando] = useState(false);
   const [error, setError] = useState('');
+  const [editandoId, setEditandoId] = useState(null);
+  const [textoEdicion, setTextoEdicion] = useState('');
+  const [guardandoEdicion, setGuardandoEdicion] = useState(false);
   const mensajesContainerRef = useRef(null);
   const { dni } = useUser();
 
@@ -43,9 +55,7 @@ export default function Foro({ dictadoId, className = '' }) {
     setError('');
     try {
       const response = await fetch(`/api/foros/dictado/${dictadoId}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
-        },
+        headers: authHeaders(),
       });
       const data = await response.json();
       if (response.status === 401) return;
@@ -70,10 +80,7 @@ export default function Foro({ dictadoId, className = '' }) {
     try {
       const response = await fetch(`/api/foros/dictado/${dictadoId}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
-        },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ texto: mensaje }),
       });
       const data = await response.json();
@@ -89,12 +96,71 @@ export default function Foro({ dictadoId, className = '' }) {
     }
   };
 
+  const iniciarEdicion = (msg) => {
+    setEditandoId(msg.id);
+    setTextoEdicion(msg.texto);
+    setError('');
+  };
+
+  const cancelarEdicion = () => {
+    setEditandoId(null);
+    setTextoEdicion('');
+  };
+
+  const handleGuardarEdicion = async () => {
+    if (!textoEdicion.trim() || guardandoEdicion) return;
+    setGuardandoEdicion(true);
+    setError('');
+    try {
+      const response = await fetch(
+        `/api/foros/dictado/${dictadoId}/${editandoId}`,
+        {
+          method: 'PUT',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ texto: textoEdicion }),
+        },
+      );
+      const data = await response.json();
+      if (response.status === 401) return;
+      if (!response.ok)
+        throw new Error(data.message || 'No se pudo editar el mensaje');
+      setMensajes((current) =>
+        current.map((m) => (m.id === editandoId ? data.data : m)),
+      );
+      cancelarEdicion();
+    } catch (editError) {
+      setError(editError.message);
+    } finally {
+      setGuardandoEdicion(false);
+    }
+  };
+
+  const handleEliminar = async (id) => {
+    if (!confirm('¿Eliminar este mensaje?')) return;
+    setError('');
+    try {
+      const response = await fetch(`/api/foros/dictado/${dictadoId}/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      const data = await response.json();
+      if (response.status === 401) return;
+      if (!response.ok)
+        throw new Error(data.message || 'No se pudo eliminar el mensaje');
+      setMensajes((current) => current.filter((m) => m.id !== id));
+    } catch (deleteError) {
+      setError(deleteError.message);
+    }
+  };
+
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handlePublicar();
     }
   };
+
+  const esAutor = (msg) => Number(msg.autor?.dni) === Number(dni);
 
   return (
     <div className={`foro-container ${className}`}>
@@ -123,9 +189,49 @@ export default function Foro({ dictadoId, className = '' }) {
                   <span className="foro-time">
                     {' '}
                     - {formatFecha(msg.createdAt)}
+                    {msg.updatedAt && ' (editado)'}
                   </span>
                 </div>
-                <div className="foro-text">{msg.texto}</div>
+
+                {editandoId === msg.id ? (
+                  <>
+                    <textarea
+                      className="foro-textarea"
+                      value={textoEdicion}
+                      onChange={(e) => setTextoEdicion(e.target.value)}
+                      rows={3}
+                    />
+                    <button
+                      className="foro-publish-button"
+                      onClick={handleGuardarEdicion}
+                      disabled={!textoEdicion.trim() || guardandoEdicion}
+                    >
+                      {guardandoEdicion ? 'Guardando...' : 'Guardar'}
+                    </button>
+                    <button
+                      className="foro-publish-button"
+                      onClick={cancelarEdicion}
+                    >
+                      Cancelar
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="foro-text">{msg.texto}</div>
+                    {(esAutor(msg) || puedeModerar) && (
+                      <div className="foro-message-actions">
+                        {esAutor(msg) && (
+                          <button onClick={() => iniciarEdicion(msg)}>
+                            Editar
+                          </button>
+                        )}
+                        <button onClick={() => handleEliminar(msg.id)}>
+                          Eliminar
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             ))
           )}

@@ -6,6 +6,11 @@ function formatFecha(fecha) {
   return new Date(fecha).toLocaleString('es-AR');
 }
 
+const authHeaders = (extra = {}) => ({
+  ...extra,
+  Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
+});
+
 export default function Avisos({ dictadoId, editable = false }) {
   const { dni } = useUser();
   const [avisos, setAvisos] = useState([]);
@@ -21,23 +26,17 @@ export default function Avisos({ dictadoId, editable = false }) {
     setError('');
 
     try {
-      const obtenerAvisos = async (ruta) => {
-        const respuesta = await fetch(`/api/avisos${ruta}`);
-        const resultado = await respuesta.json();
-        if (!respuesta.ok) {
-          throw new Error(resultado.message || 'No se pudieron cargar los avisos');
-        }
-        return resultado.data || [];
-      };
-
-      let avisosCargados;
-      if (dictadoId) {
-        avisosCargados = await obtenerAvisos(`/dictado/${dictadoId}`);
-      } else {
-        avisosCargados = await obtenerAvisos('/generales');
+      const ruta = dictadoId ? `/dictado/${dictadoId}` : '/generales';
+      const respuesta = await fetch(`/api/avisos${ruta}`, {
+        headers: authHeaders(),
+      });
+      const resultado = await respuesta.json();
+      if (!respuesta.ok) {
+        throw new Error(
+          resultado.message || 'No se pudieron cargar los avisos',
+        );
       }
-
-      setAvisos(avisosCargados);
+      setAvisos(resultado.data || []);
     } catch (fetchError) {
       setError(fetchError.message);
     } finally {
@@ -67,11 +66,9 @@ export default function Avisos({ dictadoId, editable = false }) {
         editando ? `/api/avisos/${avisoEditando}` : '/api/avisos',
         {
           method: editando ? 'PUT' : 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(
-            editando
-              ? form
-              : { ...form, autorDni: dni, ...(dictadoId ? { dictadoId } : {}) },
+            editando ? form : { ...form, ...(dictadoId ? { dictadoId } : {}) },
           ),
         },
       );
@@ -98,7 +95,10 @@ export default function Avisos({ dictadoId, editable = false }) {
     if (!confirm('¿Eliminar este aviso?')) return;
     setError('');
     try {
-      const respuesta = await fetch(`/api/avisos/${id}`, { method: 'DELETE' });
+      const respuesta = await fetch(`/api/avisos/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
       const resultado = await respuesta.json();
       if (!respuesta.ok) {
         throw new Error(resultado.message || 'No se pudo eliminar el aviso');
@@ -108,6 +108,9 @@ export default function Avisos({ dictadoId, editable = false }) {
       setError(deleteError.message);
     }
   };
+
+  // Solo el autor puede editar/eliminar (el backend lo valida igual)
+  const esAutor = (aviso) => Number(aviso.autor?.dni) === Number(dni);
 
   return (
     <div className="examenes-section">
@@ -141,7 +144,9 @@ export default function Avisos({ dictadoId, editable = false }) {
         >
           <input
             value={form.titulo}
-            onChange={(event) => setForm({ ...form, titulo: event.target.value })}
+            onChange={(event) =>
+              setForm({ ...form, titulo: event.target.value })
+            }
             placeholder="Título"
             maxLength={150}
             required
@@ -154,7 +159,9 @@ export default function Avisos({ dictadoId, editable = false }) {
           />
           <textarea
             value={form.contenido}
-            onChange={(event) => setForm({ ...form, contenido: event.target.value })}
+            onChange={(event) =>
+              setForm({ ...form, contenido: event.target.value })
+            }
             placeholder="Contenido del aviso"
             maxLength={2000}
             required
@@ -166,8 +173,16 @@ export default function Avisos({ dictadoId, editable = false }) {
               minHeight: '100px',
             }}
           />
-          <button className="btn-nuevo-examen" type="submit" disabled={guardando}>
-            {guardando ? 'Guardando...' : avisoEditando ? 'Guardar cambios' : 'Publicar aviso'}
+          <button
+            className="btn-nuevo-examen"
+            type="submit"
+            disabled={guardando}
+          >
+            {guardando
+              ? 'Guardando...'
+              : avisoEditando
+                ? 'Guardar cambios'
+                : 'Publicar aviso'}
           </button>
         </form>
       )}
@@ -184,12 +199,16 @@ export default function Avisos({ dictadoId, editable = false }) {
                 <h4 className="examen-fecha">{aviso.titulo}</h4>
                 <p className="examen-temas">{aviso.contenido}</p>
                 <p className="info-placeholder">
-                  {aviso.autor?.nombre} {aviso.autor?.apellido} · {formatFecha(aviso.createdAt)}
+                  {aviso.autor?.nombre} {aviso.autor?.apellido} ·{' '}
+                  {formatFecha(aviso.createdAt)}
                 </p>
               </div>
-              {editable && (
+              {editable && esAutor(aviso) && (
                 <div className="examen-actions">
-                  <button className="btn-editar" onClick={() => handleEditar(aviso)}>
+                  <button
+                    className="btn-editar"
+                    onClick={() => handleEditar(aviso)}
+                  >
                     Editar
                   </button>
                   <button

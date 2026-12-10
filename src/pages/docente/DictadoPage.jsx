@@ -378,7 +378,7 @@ function DictadoPage() {
       </div>
       {/* Foro - Sidebar derecho */}
       <div className="foro-sidebar">
-        <Foro dictadoId={dictadoId} />
+        <Foro dictadoId={dictadoId} puedeModerar={true} />
       </div>
     </div>
   );
